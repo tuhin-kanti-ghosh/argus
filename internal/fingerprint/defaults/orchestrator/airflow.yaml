@@ -1,0 +1,22 @@
+id: airflow
+name: Apache Airflow
+class: orchestrator
+vendor: apache
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /health
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "Airflow"
+        weight: 60
+  - method: GET
+    path: /api/v1/dags
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "dags"
+        exists: true
+        weight: 30

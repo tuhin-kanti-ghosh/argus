@@ -1,0 +1,18 @@
+id: a2a
+name: A2A Agent
+class: agent-runtime
+vendor: google
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /.well-known/agent.json
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "name"
+        exists: true
+        weight: 40
+      - type: body-contains
+        value: "agent"
+        weight: 30

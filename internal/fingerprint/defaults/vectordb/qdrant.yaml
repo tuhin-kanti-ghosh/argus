@@ -1,0 +1,25 @@
+id: qdrant
+name: Qdrant
+class: vector-database
+vendor: qdrant
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "qdrant"
+        weight: 60
+  - method: GET
+    path: /collections
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "result"
+        exists: true
+        weight: 30
+      - type: status
+        code: 200
+        weight: 5

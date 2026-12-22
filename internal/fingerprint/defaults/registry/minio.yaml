@@ -1,0 +1,24 @@
+id: minio
+name: MinIO
+class: model-registry
+vendor: minio
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /minio/health/live
+    safe_probe: true
+    matchers:
+      - type: status
+        code: 200
+        weight: 40
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: header
+        name: "x-amz-request-id"
+        weight: 40
+      - type: body-contains
+        value: "minio"
+        weight: 20

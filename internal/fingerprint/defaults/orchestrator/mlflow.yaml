@@ -1,0 +1,22 @@
+id: mlflow
+name: MLflow
+class: orchestrator
+vendor: databricks
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /api/2.0/mlflow/experiments/search
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "experiments"
+        exists: true
+        weight: 60
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "mlflow"
+        weight: 20

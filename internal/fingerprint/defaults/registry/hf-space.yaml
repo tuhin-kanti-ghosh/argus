@@ -1,0 +1,21 @@
+id: hf-space
+name: HuggingFace Space
+class: model-registry
+vendor: huggingface
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "huggingface.co"
+        weight: 60
+  - method: GET
+    path: /config
+    safe_probe: true
+    matchers:
+      - type: status
+        code: 200
+        weight: 10

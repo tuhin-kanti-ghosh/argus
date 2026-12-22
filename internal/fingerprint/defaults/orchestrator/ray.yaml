@@ -1,0 +1,29 @@
+id: ray
+name: Ray Dashboard
+class: orchestrator
+vendor: anyscale
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /api/version
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "version"
+        exists: true
+        weight: 40
+  - method: GET
+    path: /nodes
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "ray"
+        weight: 30
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "Ray"
+        weight: 20

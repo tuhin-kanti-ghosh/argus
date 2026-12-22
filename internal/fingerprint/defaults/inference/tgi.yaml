@@ -1,0 +1,29 @@
+id: tgi
+name: Text Generation Inference
+class: inference-server
+vendor: huggingface
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /info
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "model_id"
+        exists: true
+        weight: 50
+  - method: GET
+    path: /metrics
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "tgi_"
+        weight: 50
+  - method: GET
+    path: /health
+    safe_probe: true
+    matchers:
+      - type: status
+        code: 200
+        weight: 5

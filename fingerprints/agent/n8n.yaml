@@ -1,0 +1,21 @@
+id: n8n
+name: n8n
+class: orchestrator
+vendor: n8n
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /rest/login
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "n8n"
+        weight: 50
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "n8n"
+        weight: 40

@@ -1,0 +1,29 @@
+id: jupyter
+name: Jupyter Notebook
+class: notebook-server
+vendor: project-jupyter
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /api
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "version"
+        exists: true
+        weight: 40
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "Jupyter"
+        weight: 30
+  - method: GET
+    path: /tree
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "Jupyter"
+        weight: 20

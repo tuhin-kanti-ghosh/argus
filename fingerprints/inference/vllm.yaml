@@ -1,0 +1,36 @@
+id: vllm
+name: vLLM
+class: inference-server
+vendor: vllm
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /metrics
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "vllm:"
+        weight: 60
+  - method: GET
+    path: /v1/models
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "system_fingerprint"
+        weight: 20
+      - type: json-path
+        path: "data[0].id"
+        exists: true
+        weight: 20
+  - method: GET
+    path: /health
+    safe_probe: true
+    matchers:
+      - type: status
+        code: 200
+        weight: 5
+negatives:
+  - type: body-contains
+    value: "<html"
+    weight: -20

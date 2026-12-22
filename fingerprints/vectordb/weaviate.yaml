@@ -1,0 +1,21 @@
+id: weaviate
+name: Weaviate
+class: vector-database
+vendor: weaviate
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /v1/meta
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "weaviate"
+        weight: 60
+  - method: GET
+    path: /v1/schema
+    safe_probe: true
+    matchers:
+      - type: status
+        code: 200
+        weight: 20

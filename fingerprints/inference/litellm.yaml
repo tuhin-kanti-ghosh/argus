@@ -1,0 +1,21 @@
+id: litellm
+name: LiteLLM proxy
+class: inference-server
+vendor: berriai
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /model/info
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "litellm"
+        weight: 70
+  - method: GET
+    path: /health/readiness
+    safe_probe: true
+    matchers:
+      - type: status
+        code: 200
+        weight: 5

@@ -1,0 +1,22 @@
+id: openwebui
+name: Open WebUI
+class: agent-runtime
+vendor: openwebui
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /api/config
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "version"
+        exists: true
+        weight: 50
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "Open WebUI"
+        weight: 40

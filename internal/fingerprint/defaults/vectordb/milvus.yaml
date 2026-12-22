@@ -1,0 +1,21 @@
+id: milvus
+name: Milvus
+class: vector-database
+vendor: zilliz
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /healthz
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "OK"
+        weight: 30
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "milvus"
+        weight: 60

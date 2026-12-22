@@ -1,0 +1,28 @@
+id: gradio
+name: Gradio
+class: agent-runtime
+vendor: gradio
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /config
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "gradio"
+        weight: 30
+      - type: header
+        name: "X-Gradio-Version"
+        weight: 40
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "gradio"
+        weight: 20
+negatives:
+  - type: body-contains
+    value: "Swagger UI"
+    weight: -10

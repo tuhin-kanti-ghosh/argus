@@ -1,0 +1,22 @@
+id: llamacpp
+name: llama.cpp server
+class: inference-server
+vendor: ggml
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /props
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "default_generation_settings"
+        exists: true
+        weight: 70
+  - method: GET
+    path: /health
+    safe_probe: true
+    matchers:
+      - type: status
+        code: 200
+        weight: 5

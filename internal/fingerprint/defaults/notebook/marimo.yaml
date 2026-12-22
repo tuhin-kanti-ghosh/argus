@@ -1,0 +1,14 @@
+id: marimo
+name: Marimo
+class: notebook-server
+vendor: marimo
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "marimo"
+        weight: 60

@@ -1,0 +1,21 @@
+id: comfyui
+name: ComfyUI
+class: agent-runtime
+vendor: comfy
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /object_info
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "class_type"
+        weight: 60
+  - method: GET
+    path: /system_stats
+    safe_probe: true
+    matchers:
+      - type: status
+        code: 200
+        weight: 20

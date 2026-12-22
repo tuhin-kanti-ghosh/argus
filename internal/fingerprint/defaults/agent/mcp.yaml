@@ -1,0 +1,22 @@
+id: mcp
+name: MCP Server
+class: agent-runtime
+vendor: anthropic
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /sse
+    safe_probe: true
+    matchers:
+      - type: status
+        code: 200
+        weight: 30
+  - method: POST
+    path: /mcp
+    safe_probe: true
+    body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+    matchers:
+      - type: body-contains
+        value: "tools"
+        weight: 50

@@ -1,0 +1,48 @@
+id: ollama
+name: Ollama
+class: inference-server
+vendor: ollama
+threshold: 60
+certain: 100
+probes:
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "Ollama is running"
+        weight: 70
+      - type: status
+        code: 200
+        weight: 5
+  - method: GET
+    path: /api/tags
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "models"
+        exists: true
+        weight: 40
+      - type: body-regex
+        regex: '"digest"\s*:\s*"sha256:'
+        weight: 25
+  - method: GET
+    path: /api/version
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "version"
+        regex: '^v?\d+\.\d+\.\d+$'
+        weight: 60
+        capture: version
+negatives:
+  - type: body-contains
+    value: "<html"
+    weight: -15
+checks:
+  - path: /api/ps
+    risk: info
+    describe: running models and VRAM footprint
+  - path: /api/tags
+    risk: low
+    describe: installed model inventory

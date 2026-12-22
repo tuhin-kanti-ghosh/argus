@@ -1,0 +1,37 @@
+id: openai-compatible
+name: OpenAI-compatible API
+class: inference-server
+vendor: unknown
+threshold: 65
+certain: 95
+probes:
+  - method: GET
+    path: /v1/models
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "object"
+        equals: "list"
+        weight: 35
+      - type: json-path
+        path: "data[0].id"
+        exists: true
+        weight: 40
+      - type: json-path
+        path: "data[0].object"
+        equals: "model"
+        weight: 25
+  - method: GET
+    path: /v1/models
+    safe_probe: true
+    matchers:
+      - type: body-regex
+        regex: '"owned_by"'
+        weight: 20
+negatives:
+  - type: body-contains
+    value: "<!doctype html"
+    weight: -40
+  - type: body-contains
+    value: "Swagger UI"
+    weight: -10

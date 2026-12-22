@@ -1,0 +1,22 @@
+id: elasticsearch
+name: Elasticsearch
+class: vector-database
+vendor: elastic
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "You Know, for Search"
+        weight: 70
+  - method: GET
+    path: /_cluster/health
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "status"
+        exists: true
+        weight: 20

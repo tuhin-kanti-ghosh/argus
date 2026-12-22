@@ -1,0 +1,22 @@
+id: lmstudio
+name: LM Studio
+class: inference-server
+vendor: lmstudio
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /api/v0/models
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "lmstudio"
+        weight: 70
+  - method: GET
+    path: /v1/models
+    safe_probe: true
+    matchers:
+      - type: json-path
+        path: "data[0].id"
+        exists: true
+        weight: 20

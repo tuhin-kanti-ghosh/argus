@@ -1,0 +1,28 @@
+id: chroma
+name: Chroma
+class: vector-database
+vendor: chroma
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /api/v1/heartbeat
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "nanosecond heartbeat"
+        weight: 40
+  - method: GET
+    path: /api/v2/heartbeat
+    safe_probe: true
+    matchers:
+      - type: status
+        code: 200
+        weight: 20
+  - method: GET
+    path: /api/v1/collections
+    safe_probe: true
+    matchers:
+      - type: status
+        code: 200
+        weight: 20

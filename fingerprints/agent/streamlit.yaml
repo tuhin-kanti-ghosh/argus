@@ -1,0 +1,25 @@
+id: streamlit
+name: Streamlit
+class: agent-runtime
+vendor: streamlit
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /_stcore/health
+    safe_probe: true
+    matchers:
+      - type: body-regex
+        regex: '^ok$'
+        weight: 30
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "streamlit"
+        weight: 40
+negatives:
+  - type: body-contains
+    value: "<html"
+    weight: -5

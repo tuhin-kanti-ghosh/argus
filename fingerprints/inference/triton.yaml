@@ -1,0 +1,21 @@
+id: triton
+name: Triton Inference Server
+class: inference-server
+vendor: nvidia
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /v2/health/ready
+    safe_probe: true
+    matchers:
+      - type: status
+        code: 200
+        weight: 40
+  - method: GET
+    path: /v2/models
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "name"
+        weight: 20

@@ -1,0 +1,21 @@
+id: flowise
+name: Flowise
+class: agent-runtime
+vendor: flowise
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /api/v1/flows
+    safe_probe: true
+    matchers:
+      - type: status
+        code: 200
+        weight: 40
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "Flowise"
+        weight: 40

@@ -1,0 +1,21 @@
+id: langserve
+name: LangServe
+class: agent-runtime
+vendor: langchain
+threshold: 60
+certain: 90
+probes:
+  - method: GET
+    path: /openapi.json
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "langserve"
+        weight: 70
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: body-contains
+        value: "langserve"
+        weight: 20
