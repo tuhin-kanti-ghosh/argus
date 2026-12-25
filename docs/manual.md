@@ -67,6 +67,80 @@ argus --host 203.0.113.10 --fingerprint-override ./my-fingerprints
 
 Override directory loads after defaults, so your signatures replace or extend shipped ones. See `docs/fingerprint-schema.md`.
 
+### 8. Passive discovery (network)
+
+```bash
+argus --asn AS64500                 # RIPE Stat prefixes, cached 24h
+argus --crt-sh example.com          # crt.sh subdomains
+```
+
+Both make outbound requests to free public APIs and are off by default.
+
+### 9. Evidence log
+
+```bash
+argus --host 203.0.113.10 --evlog run.ev.jsonl
+```
+
+Append-only JSONL of every probe, finding, and host completion. Reconstruct any score after the fact.
+
+### 10. Resume a long scan
+
+```bash
+argus --cidr-file ranges.txt --resume scan.cp.jsonl -o out.jsonl
+```
+
+Completed hosts are recorded in the checkpoint file and skipped on re-run. Output file is still written fresh — append or merge yourself.
+
+### 11. Enrichment (opt-in)
+
+```bash
+argus --host 203.0.113.10 --enrich-favicon --enrich-cve --cve-index data/cve-index.json
+argus --host 203.0.113.10 --enrich-hf
+```
+
+Appends a `extra` object to findings: `favicon_hash`, matched `cves`, `hf` model metadata. `--enrich-hf` calls the HuggingFace API.
+
+### 12. Formats
+
+```bash
+argus --host 203.0.113.10 --format csv -o findings.csv
+argus --host 203.0.113.10 --format sarif -o findings.sarif
+argus --host 203.0.113.10 --format json -o findings.json
+```
+
+`csv` and `sarif` require `-o`. SARIF maps confidence to level (`certain`→error, `likely`→warning, else note).
+
+### 13. Deep model fingerprinting
+
+```bash
+argus --host 203.0.113.10 --active --deep --token-budget 1000
+```
+
+Adds runtime classification from `/metrics`, error-prose, `system_fingerprint`, stop-token leakage, and tokenizer canary.
+
+### 14. Config file
+
+```yaml
+# .argus.yaml
+ports: "11434,8000,8080"
+workers: 16
+timeout: 8
+active: false
+```
+
+```bash
+argus --config .argus.yaml --host 203.0.113.10
+```
+
+CLI flags override config values.
+
+### 15. Update fingerprints
+
+```bash
+argus --update-fingerprints --fingerprint-repo tuhin/argus --fingerprint-ref main
+```
+
 ## Reading the output
 
 - `confidence`: `certain`, `likely`, or `possible`. Filter on this when ranking thousands of hosts.
@@ -75,6 +149,8 @@ Override directory loads after defaults, so your signatures replace or extend sh
 - `routes`: enumerated paths with status, content-type, `real_data` flag.
 - `evidence`: every matched matcher with weight and snippet — the audit trail.
 - `checks`: read-only (or active) validation results.
+- `runtime`, `system_fingerprint`, `tokenizer_family`, `stop_tokens`, `error_prose`: model/runtime fingerprinting results.
+- `extra`: enrichment output (`favicon_hash`, `cves`, `hf`).
 
 A finding is only emitted when `score >= threshold` and at least two distinct probes matched. Precision over recall.
 

@@ -19,6 +19,7 @@ type Options struct {
 	UserAgent string
 	Insecure  bool
 	MaxBytes  int
+	Retries   int
 }
 
 type Client struct {
@@ -68,31 +69,43 @@ func (c *Client) Do(ctx context.Context, method, rawURL string, headers map[stri
 	if maxBody > c.opts.MaxBytes {
 		maxBody = c.opts.MaxBytes
 	}
-	var bodyReader io.Reader
-	if body != "" {
-		bodyReader = strings.NewReader(body)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, rawURL, bodyReader)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("User-Agent", c.opts.UserAgent)
-	for k, v := range headers {
-		req.Header.Set(k, v)
-	}
-	if body != "" {
-		if req.Header.Get("Content-Type") == "" {
-			req.Header.Set("Content-Type", "application/json")
-		}
-	}
-
 	var hc *http.Client
 	if followRedirects {
 		hc = c.hc
 	} else {
 		hc = c.hcNoFollow
 	}
-	resp, err := hc.Do(req)
+	var resp *http.Response
+	var err error
+	for attempt := 0; attempt <= c.opts.Retries; attempt++ {
+		var bodyReader io.Reader
+		if body != "" {
+			bodyReader = strings.NewReader(body)
+		}
+		var req *http.Request
+		req, err = http.NewRequestWithContext(ctx, method, rawURL, bodyReader)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("User-Agent", c.opts.UserAgent)
+		for k, v := range headers {
+			req.Header.Set(k, v)
+		}
+		if body != "" && req.Header.Get("Content-Type") == "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		resp, err = hc.Do(req)
+		if err == nil {
+			break
+		}
+		if attempt < c.opts.Retries {
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(time.Duration(attempt+1) * 150 * time.Millisecond):
+			}
+		}
+	}
 	if err != nil {
 		return nil, err
 	}

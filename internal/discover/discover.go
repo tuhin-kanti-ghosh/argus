@@ -55,15 +55,16 @@ func FromCIDR(ts *TargetSet, cidr string, source string) error {
 		source = "cidr:" + cidr
 	}
 	first := ip.Mask(ipnet.Mask)
-	last := lastIP(ipnet)
-	for ip := first; ipnet.Contains(ip); incIP(ip) {
+	firstStr := first.String()
+	lastStr := lastIP(ipnet).String()
+	for cur := append(net.IP(nil), first...); ipnet.Contains(cur); incIP(cur) {
 		// skip network and broadcast (IPv4) — they never respond to real traffic
-		if ip4 := ip.To4(); ip4 != nil {
-			if ip.Equal(first) || ip.Equal(last) {
+		if cur.To4() != nil {
+			if cur.String() == firstStr || cur.String() == lastStr {
 				continue
 			}
 		}
-		ts.Add(ip.String(), source)
+		ts.Add(cur.String(), source)
 	}
 	return nil
 }

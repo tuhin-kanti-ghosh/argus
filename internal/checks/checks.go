@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 
 	"github.com/tuhin/argus/internal/fingerprint"
 	"github.com/tuhin/argus/internal/probe"
@@ -15,10 +16,30 @@ type Runner struct {
 	Active      bool
 	TokenBudget int
 	TokensUsed  int
+	exceeded    bool
+	mu          sync.Mutex
 }
 
 func NewRunner(client *probe.Client, active bool, budget int) *Runner {
 	return &Runner{Client: client, Active: active, TokenBudget: budget}
+}
+
+// Exceeded reports whether the token budget was hit, so callers can abort
+// active probing for the host.
+func (r *Runner) Exceeded() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.exceeded
+}
+
+// Consume accounts tokens spent outside check endpoints (e.g. model probes).
+func (r *Runner) Consume(n int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.TokensUsed += n
+	if r.TokenBudget > 0 && r.TokensUsed >= r.TokenBudget {
+		r.exceeded = true
+	}
 }
 
 type Result struct {
@@ -32,6 +53,10 @@ func (r *Runner) Run(ctx context.Context, fp *fingerprint.Fingerprint, host stri
 	for _, c := range fp.Checks {
 		if c.Active && !r.Active {
 			out = append(out, Result{Path: c.Path, Risk: c.Risk, Result: "skipped (requires --active)"})
+			continue
+		}
+		if c.Active && r.Exceeded() {
+			out = append(out, Result{Path: c.Path, Risk: c.Risk, Result: "aborted (token budget exceeded)"})
 			continue
 		}
 		method := c.Method
@@ -53,6 +78,15 @@ func (r *Runner) Run(ctx context.Context, fp *fingerprint.Fingerprint, host stri
 			res = fmt.Sprintf("%d, %s", resp.Status, sn)
 		}
 		out = append(out, Result{Path: c.Path, Risk: c.Risk, Result: res})
+
+		if c.Active {
+			r.mu.Lock()
+			r.TokensUsed += len(resp.BodyStr) / 4
+			if r.TokenBudget > 0 && r.TokensUsed >= r.TokenBudget {
+				r.exceeded = true
+			}
+			r.mu.Unlock()
+		}
 	}
 	return out
 }

@@ -9,9 +9,9 @@ import (
 
 // Checkpoint records completed hosts so a run can resume without rescanning.
 type Checkpoint struct {
-	mu    sync.Mutex
-	path  string
-	done  map[string]bool
+	mu   sync.Mutex
+	path string
+	done map[string]bool
 }
 
 func Open(path string) (*Checkpoint, error) {

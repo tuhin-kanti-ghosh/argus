@@ -12,3 +12,10 @@ probes:
       - type: body-contains
         value: "marimo"
         weight: 60
+  - method: GET
+    path: /
+    safe_probe: true
+    matchers:
+      - type: title
+        contains: "marimo"
+        weight: 20

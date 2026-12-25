@@ -9,20 +9,20 @@ import (
 
 // Event types.
 const (
-	TypeRunStart   = "run-start"
-	TypeRunEnd     = "run-end"
-	TypeTarget     = "target"
-	TypeProbe      = "probe"
-	TypeVerdict    = "verdict"
-	TypeFinding    = "finding"
-	TypeHostDone   = "host-done"
+	TypeRunStart = "run-start"
+	TypeRunEnd   = "run-end"
+	TypeTarget   = "target"
+	TypeProbe    = "probe"
+	TypeVerdict  = "verdict"
+	TypeFinding  = "finding"
+	TypeHostDone = "host-done"
 )
 
 type Event struct {
-	Time    time.Time              `json:"time"`
-	Type    string                 `json:"type"`
-	Target  string                 `json:"target,omitempty"`
-	Detail  map[string]interface{} `json:"detail,omitempty"`
+	Time   time.Time              `json:"time"`
+	Type   string                 `json:"type"`
+	Target string                 `json:"target,omitempty"`
+	Detail map[string]interface{} `json:"detail,omitempty"`
 }
 
 // Log is an append-only JSONL evidence log. Every score must be

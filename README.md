@@ -56,9 +56,15 @@
 - **📦 Model inventory extraction** — Pulls model lists from `/v1/models`, `/api/tags`, and vendor-specific endpoints
 - **⚡ Active validation (opt-in)** — Completion/embedding probes with token budget caps for safe deep inspection
 - **🛡️ Safety by default** — Read-only probes, per-host concurrency limits, global host cap, exclude lists, backoff on timeouts
-- **📤 Machine-readable output** — JSONL (streaming) or JSON with run manifest, evidence trail, and check results
+- **📤 Machine-readable output** — JSONL (streaming), JSON, CSV, or SARIF with run manifest, evidence trail, and check results
+- **🧾 Append-only evidence log** — `--evlog` records every probe, verdict, and finding as JSONL for after-the-fact reconstruction
+- **⏯️ Resume & checkpoint** — `--resume` skips hosts already completed in a prior run
+- **🧬 Model/runtime fingerprinting** — `/metrics` prefixes, error prose, `system_fingerprint`, stop-token leakage, and tokenizer canary (`--active --deep`)
+- **🧩 Opt-in enrichment** — favicon murmur3 hash, local CVE index, HuggingFace model metadata
+- **🌐 Passive discovery** — crt.sh subdomains and RIPE Stat ASN expansion (24h cache)
+- **⚙️ Config file & fingerprint updater** — `.argus.yaml` defaults and `--update-fingerprints`
 - **🔧 Extensible fingerprints** — YAML-based signatures with override directory for custom/private fingerprints
-- **🧪 Fixture-tested** — Every fingerprint ships with positive/negative fixture tests
+- **🧪 Fixture-tested** — Every fingerprint ships with a passing fixture test and negative controls
 
 ---
 
@@ -112,7 +118,8 @@ argus --host 203.0.113.10 --active --token-budget 500
 | `--host` | Single hostname or IP |
 | `--cidr-file` | File with CIDRs/hosts (one per line) |
 | `--from-json` | Engine export JSON (array of hosts or objects with `host`/`ip`/`address`/`target`) |
-| `--asn` | ASN-based discovery *(planned)* |
+| `--asn` | ASN expansion via RIPE Stat (cached 24h) |
+| `--crt-sh` | Root domain; add subdomains from crt.sh |
 
 ### Port Control
 
@@ -128,13 +135,21 @@ argus --host 203.0.113.10 --active --token-budget 500
 |------|-------------|
 | `--fingerprints` | Fingerprint directory (default: `./fingerprints`) |
 | `--fingerprint-override` | Override directory (loads after defaults; replaces/extends) |
+| `--update-fingerprints` | Fetch `fingerprints/` from GitHub (set `--fingerprint-repo` / `--fingerprint-ref`) and exit |
 
 ### Output
 
 | Flag | Description |
 |------|-------------|
 | `-o`, `--output` | Output file (default: stdout) |
-| `--format` | `jsonl` (streaming, default) or `json` (single array) |
+| `--format` | `jsonl` (streaming, default), `json`, `csv`, or `sarif` |
+| `--evlog` | Append-only evidence log path (JSONL) |
+| `--resume` | Checkpoint file; skip hosts completed in a prior run |
+| `--enrich-favicon` | Compute favicon murmur3 hash |
+| `--enrich-cve` | Map captured versions to a local CVE index (`--cve-index`) |
+| `--enrich-hf` | Resolve model ids against the HuggingFace API |
+| `--config` | Config file (`.argus.yaml`); CLI flags win |
+| `-q` | Quiet progress output |
 
 ### Safety & Scope
 
@@ -207,20 +222,21 @@ argus/
 ├── cmd/argus              # CLI entry point, flag parsing, orchestration
 ├── internal/
 │   ├── authstate          # Authentication classification logic
-│   ├── checkpoint         # Run state persistence (planned)
-│   ├── checks             # Check runner (read-only + active validation)
-│   ├── config             # Configuration loading
-│   ├── discover           # Target discovery (host, CIDR, ASN, JSON import)
+│   ├── checkpoint         # Resume/checkpoint state
+│   ├── checks             # Check runner (read-only + active validation, token budget)
+│   ├── config             # Config file loading
+│   ├── discover           # Target discovery (host, CIDR, ASN, crt.sh, JSON import)
+│   ├── enrich             # Favicon murmur3, CVE index, HuggingFace metadata
 │   ├── enumerate          # Route enumeration after classification
-│   ├── evidence           # Evidence collection and formatting
+│   ├── evidence           # Append-only evidence log
 │   ├── fingerprint        # Fingerprint loader, scorer, YAML parser
-│   ├── modelfp            # Model fingerprinting (planned)
-│   ├── probe              # HTTP client, URL builder, rate limiting
-│   ├── ratelimit          # Token-bucket per-host rate limiter
-│   ├── report             # JSON/JSONL writers, run manifest
-│   ├── scan               # Port scanner (TCP SYN/connect)
+│   ├── modelfp            # Model/runtime fingerprinting
+│   ├── probe              # HTTP client, URL builder, retries
+│   ├── ratelimit          # Per-host concurrency limiter
+│   ├── report             # JSONL/JSON/CSV/SARIF writers, run manifest
+│   ├── scan               # Port scanner (TCP connect)
 │   ├── scope              # Scope validation, exclude lists, host caps
-│   └── update             # Fingerprint/update checking (planned)
+│   └── update             # Fingerprint updater (GitHub)
 ├── fingerprints/          # Built-in YAML fingerprints
 │   ├── agent/             # Agent runtime signatures
 │   ├── inference/         # Inference server signatures
@@ -263,9 +279,11 @@ argus --host 127.0.0.1 --ports 11434,8000,6333,8888,5000,9000,9001,7860,8501,818
 
 1. Add a YAML file under `fingerprints/<class>/`
 2. Follow [docs/fingerprint-schema.md](docs/fingerprint-schema.md)
-3. Include fixture tests in `testdata/positive/<id>.yaml` and `testdata/negative/<id>.yaml`
-4. Run `go test ./...` — must pass positive and negative controls
+3. Run `make sync-fingerprints` to update the embedded defaults copy
+4. Run `go test ./...` — the fixture test (`TestFixturePerFingerprint`) and negative controls must pass
 5. Open a PR with a brief description of the service and detection rationale
+
+CI verifies `gofmt`, `go vet`, `diff -r fingerprints internal/fingerprint/defaults`, and the full test suite.
 
 **Classes:** `inference-server`, `vector-database`, `orchestrator`, `notebook-server`, `agent-runtime`, `model-registry`
 
@@ -273,11 +291,11 @@ argus --host 127.0.0.1 --ports 11434,8000,6333,8888,5000,9000,9001,7860,8501,818
 
 ## Roadmap
 
-- [ ] ASN-based target discovery
+- [x] ASN-based target discovery
 - [ ] Distributed scanning mode
 - [ ] TUI progress dashboard
-- [ ] Fingerprint auto-update mechanism
-- [ ] Model fingerprinting (architecture, quantization, family)
+- [x] Fingerprint auto-update mechanism
+- [x] Model fingerprinting (architecture, quantization, family)
 - [ ] SIEM integrations (Elastic, Splunk, Loki)
 - [ ] Kubernetes CRD for continuous cluster scanning
 

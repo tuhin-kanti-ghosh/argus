@@ -59,6 +59,16 @@ type Finding struct {
 	Evidence   []EvidenceOut `json:"evidence"`
 	Checks     []CheckOut    `json:"checks,omitempty"`
 	Sources    []string      `json:"sources,omitempty"`
+
+	// model/runtime fingerprinting
+	Runtime           string   `json:"runtime,omitempty"`
+	SystemFingerprint string   `json:"system_fingerprint,omitempty"`
+	TokenizerFamily   string   `json:"tokenizer_family,omitempty"`
+	StopTokens        []string `json:"stop_tokens,omitempty"`
+	ErrorProse        string   `json:"error_prose,omitempty"`
+
+	// enrichment (opt-in): favicon hash, CVEs, HF metadata
+	Extra map[string]interface{} `json:"extra,omitempty"`
 }
 
 func NewFinding() *Finding {

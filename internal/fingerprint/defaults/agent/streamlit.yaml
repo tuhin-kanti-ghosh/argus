@@ -9,9 +9,9 @@ probes:
     path: /_stcore/health
     safe_probe: true
     matchers:
-      - type: body-contains
-        value: "ok"
-        weight: 40
+      - type: body-regex
+        regex: '^ok$'
+        weight: 30
   - method: GET
     path: /
     safe_probe: true
@@ -20,7 +20,6 @@ probes:
         value: "streamlit"
         weight: 40
 negatives:
-  # prevent matching generic health endpoints returning "ok"
   - type: body-contains
     value: "<html"
     weight: -5

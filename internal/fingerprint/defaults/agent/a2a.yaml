@@ -13,6 +13,10 @@ probes:
         path: "name"
         exists: true
         weight: 40
+  - method: GET
+    path: /.well-known/agent.json
+    safe_probe: true
+    matchers:
       - type: body-contains
         value: "agent"
         weight: 30

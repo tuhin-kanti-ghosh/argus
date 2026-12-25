@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
+	"sync"
 
 	"github.com/tuhin/argus/internal/authstate"
 	"github.com/tuhin/argus/internal/probe"
@@ -20,53 +21,56 @@ type Route struct {
 
 // Enumerate probes a list of paths against host:port, returns routes.
 func Enumerate(client *probe.Client, host string, port int, tls bool, paths []string, timeout int) []Route {
-	var out []Route
-	for _, p := range paths {
-		url := probe.BuildURL(host, port, tls, p)
-		resp, err := client.Do(context.Background(), "GET", url, nil, "", false, 8192)
-		if err != nil {
-			out = append(out, Route{Path: p, Status: 0})
-			continue
-		}
-		ct := resp.Headers["Content-Type"]
-		if ct == "" {
-			ct = resp.Header("Content-Type")
-		}
-		state := authstate.Classify(resp.Status, nil, resp.BodyStr)
-		// convert http.Header? we pass nil; redo with map? authstate takes http.Header. Use manual.
-		_ = state
-		// recompute with a synthetic header
-		// build http.Header
-		// (skip, use ClassifySimple)
-		realData := isRealData(resp.Status, resp.BodyStr)
-		out = append(out, Route{
-			Path:        p,
-			Status:      resp.Status,
-			ContentType: ct,
-			RealData:    realData,
-			AuthState:   string(authstate.ClassifySimple(resp.Status, resp.Headers, resp.BodyStr)),
-			BodySnippet: snippet(resp.BodyStr, 80),
-		})
-		// openapi merge
-		if (p == "/openapi.json" || p == "/swagger.json") && resp.Status == 200 {
-			extra := parseOpenAPI(resp.BodyStr)
-			for _, ep := range extra {
-				// probe each discovered path
-				u2 := probe.BuildURL(host, port, tls, ep)
-				r2, err2 := client.Do(context.Background(), "GET", u2, nil, "", false, 8192)
-				if err2 != nil {
-					continue
-				}
-				ct2 := r2.Header("Content-Type")
-				out = append(out, Route{
-					Path:        ep,
-					Status:      r2.Status,
-					ContentType: ct2,
-					RealData:    isRealData(r2.Status, r2.BodyStr),
-					AuthState:   string(authstate.ClassifySimple(r2.Status, r2.Headers, r2.BodyStr)),
-				})
+	results := make([][]Route, len(paths))
+	sem := make(chan struct{}, 4)
+	var wg sync.WaitGroup
+	for i, p := range paths {
+		wg.Add(1)
+		go func(i int, p string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
+			var out []Route
+			url := probe.BuildURL(host, port, tls, p)
+			resp, err := client.Do(context.Background(), "GET", url, nil, "", false, 8192)
+			if err != nil {
+				results[i] = []Route{{Path: p, Status: 0}}
+				return
 			}
-		}
+			ct := resp.Header("Content-Type")
+			out = append(out, Route{
+				Path:        p,
+				Status:      resp.Status,
+				ContentType: ct,
+				RealData:    isRealData(resp.Status, resp.BodyStr),
+				AuthState:   string(authstate.ClassifySimple(resp.Status, resp.Headers, resp.BodyStr)),
+				BodySnippet: snippet(resp.BodyStr, 80),
+			})
+			// openapi merge
+			if (p == "/openapi.json" || p == "/swagger.json") && resp.Status == 200 {
+				for _, ep := range parseOpenAPI(resp.BodyStr) {
+					u2 := probe.BuildURL(host, port, tls, ep)
+					r2, err2 := client.Do(context.Background(), "GET", u2, nil, "", false, 8192)
+					if err2 != nil {
+						continue
+					}
+					out = append(out, Route{
+						Path:        ep,
+						Status:      r2.Status,
+						ContentType: r2.Header("Content-Type"),
+						RealData:    isRealData(r2.Status, r2.BodyStr),
+						AuthState:   string(authstate.ClassifySimple(r2.Status, r2.Headers, r2.BodyStr)),
+					})
+				}
+			}
+			results[i] = out
+		}(i, p)
+	}
+	wg.Wait()
+	var out []Route
+	for _, r := range results {
+		out = append(out, r...)
 	}
 	return out
 }

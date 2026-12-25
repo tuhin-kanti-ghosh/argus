@@ -123,8 +123,8 @@ func CachedASNPrefixes(ctx context.Context, asn string) ([]string, error) {
 	cachePath := filepath.Join(dir, "asn-"+key+".json")
 	if data, err := os.ReadFile(cachePath); err == nil {
 		var cached struct {
-			Expires time.Time `json:"expires"`
-			Prefixes []string `json:"prefixes"`
+			Expires  time.Time `json:"expires"`
+			Prefixes []string  `json:"prefixes"`
 		}
 		if json.Unmarshal(data, &cached) == nil && time.Now().Before(cached.Expires) {
 			return cached.Prefixes, nil
@@ -136,7 +136,7 @@ func CachedASNPrefixes(ctx context.Context, asn string) ([]string, error) {
 	}
 	if data, err := json.Marshal(struct {
 		Expires  time.Time `json:"expires"`
-		Prefixes []string `json:"prefixes"`
+		Prefixes []string  `json:"prefixes"`
 	}{time.Now().Add(24 * time.Hour), prefixes}); err == nil {
 		_ = os.WriteFile(cachePath, data, 0644)
 	}

@@ -115,6 +115,8 @@ func versionMatches(constraint, version string) bool {
 		return compareVersions(v, strings.TrimPrefix(c, ">=")) >= 0
 	case strings.HasPrefix(c, ">"):
 		return compareVersions(v, strings.TrimPrefix(c, ">")) > 0
+	case strings.HasPrefix(c, "=="):
+		return compareVersions(v, strings.TrimPrefix(c, "==")) == 0
 	case strings.Contains(c, "-"):
 		parts := strings.SplitN(c, "-", 2)
 		return compareVersions(v, parts[0]) >= 0 && compareVersions(v, parts[1]) <= 0
@@ -160,12 +162,12 @@ func splitNum(v string) []int {
 // ---- HuggingFace ----
 
 type HFModel struct {
-	ID         string         `json:"id"`
-	Params     string         `json:"params,omitempty"`
-	License    string         `json:"license,omitempty"`
-	Gated      bool           `json:"gated"`
-	Downloads  int            `json:"downloads"`
-	CardData   map[string]any `json:"cardData,omitempty"`
+	ID        string         `json:"id"`
+	Params    string         `json:"params,omitempty"`
+	License   string         `json:"license,omitempty"`
+	Gated     bool           `json:"gated"`
+	Downloads int            `json:"downloads"`
+	CardData  map[string]any `json:"cardData,omitempty"`
 }
 
 // HFModelInfo resolves model identifiers against the HuggingFace API.
@@ -191,12 +193,12 @@ func HFModelInfo(ctx context.Context, id string) (*HFModel, error) {
 		return nil, err
 	}
 	var raw struct {
-		ID string `json:"id"`
+		ID       string `json:"id"`
 		Siblings []struct {
 			Rfilename string `json:"rfilename"`
 		} `json:"siblings"`
-		Gated     bool   `json:"gated"`
-		Downloads int    `json:"downloads"`
+		Gated     bool           `json:"gated"`
+		Downloads int            `json:"downloads"`
 		CardData  map[string]any `json:"cardData"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
